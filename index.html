@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WOLFLIX Homework | One Piece</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        netflixRed: '#E50914',
+                        opBlue: '#005b96',
+                        opDarkBlue: '#03396c',
+                        opGold: '#ffcc00',
+                        opRed: '#d90429',
+                        surface: '#181818',
+                        success: '#2b9348'
+                    },
+                    fontFamily: {
+                        bebas: ['"Bebas Neue"', 'sans-serif'],
+                        inter: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* VIEWPORT FIXO - SEM ROLAGEM DE PÁGINA */
+        body {
+            background-color: #03396c;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden; 
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Sistema de Fundo Dinâmico */
+        #dynamic-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1505144248225-44181f661260?auto=format&fit=crop&q=80');
+            background-size: cover; background-position: center; background-repeat: no-repeat;
+            opacity: 0.15; z-index: 0; transition: background-image 1.5s ease-in-out, opacity 1.5s ease-in-out;
+            pointer-events: none; filter: contrast(1.1) brightness(0.7);
+        }
+        #bg-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, transparent 0%, #03396c 100%),
+                        linear-gradient(to top, #03396c 0%, rgba(3,57,108,0.6) 50%, #03396c 100%);
+            z-index: 1; pointer-events: none;
+        }
+
+        /* Gestão de Cenas Centradas */
+        main {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .step-container {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: none; opacity: 0;
+            flex-direction: column; align-items: center; justify-content: center;
+            padding: 1.5rem; z-index: 10;
+        }
+        .step-container.active {
+            display: flex; opacity: 1; animation: slideIn 0.5s ease-out forwards;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Painel Glassmorphism */
+        .glass-panel {
+            background: rgba(3, 57, 108, 0.85);
+            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 204, 0, 0.2); border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+            max-width: 900px; width: 100%;
+            max-height: 80vh; 
+            overflow-y: auto; 
+            padding: 2.5rem;
+            position: relative;
+        }
+
+        .netflix-title { font-family: 'Bebas Neue', sans-serif; letter-spacing: 2px; }
+
+        /* Botões Estilo Streaming */
+        .btn-netflix {
+            background-color: #d90429; color: white; font-weight: 800;
+            padding: 14px 30px; border-radius: 6px; transition: all 0.3s; 
+            text-transform: uppercase; letter-spacing: 1px; font-size: 1.1rem; border: none; cursor: pointer;
+            box-shadow: 0 8px 25px rgba(217, 4, 41, 0.3);
+        }
+        .btn-netflix:hover { background-color: #ff0033; transform: scale(1.05); }
+        .btn-netflix:disabled { background-color: #333; color: #666; cursor: not-allowed; transform: none; }
+
+        /* Opções de Quiz */
+        .quiz-option {
+            background: rgba(0, 0, 0, 0.5); border: 2px solid #005b96; color: #FFF;
+            padding: 15px 20px; border-radius: 12px; cursor: pointer; transition: all 0.2s;
+            font-size: 1.2rem; font-weight: bold; display: flex; align-items: center; gap: 12px;
+        }
+        .quiz-option:hover { border-color: #ffcc00; background: rgba(255, 204, 0, 0.05); transform: translateX(5px); }
+        .quiz-option.correct { border-color: #2b9348; background: rgba(43, 147, 72, 0.2); }
+        .quiz-option.incorrect { border-color: #d90429; background: rgba(217, 4, 41, 0.2); animation: shake 0.4s; }
+
+        /* Construtor de Frases */
+        .sb-word {
+            background: #FFF; color: #03396c; font-weight: 800; padding: 10px 18px; border-radius: 6px;
+            cursor: pointer; user-select: none; transition: all 0.2s; font-size: 1.1rem;
+        }
+        .sb-word:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0, 91, 150, 0.4); }
+        .sb-dropzone { min-height: 80px; border: 2px dashed rgba(255, 255, 255, 0.3); border-radius: 12px; padding: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; transition: all 0.3s; background: rgba(0,0,0,0.2); }
+        .sb-dropzone.correct { border-color: #2b9348; background: rgba(43, 147, 72, 0.1); }
+        .sb-dropzone.incorrect { border-color: #d90429; background: rgba(217, 4, 41, 0.1); animation: shake 0.4s; }
+
+        /* Detecção de Erros */
+        .error-text span { cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: all 0.2s; font-weight: bold; }
+        .error-text span.wrong-clicked { color: #ffcc00; background: rgba(255, 204, 0, 0.2); }
+        .error-text span.correct-clicked { animation: shake 0.4s; color: #666; }
+
+        /* Estilo do Chat */
+        .chat-bubble { max-width: 85%; padding: 12px 18px; border-radius: 18px; font-size: 1.1rem; line-height: 1.4; margin-bottom: 10px; }
+        .chat-left { background: #333; align-self: flex-start; border-bottom-left-radius: 4px; }
+        .chat-right { background: #d90429; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+        .capsule {
+            display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px;
+            background: rgba(0, 91, 150, 0.2); border: 1px solid #005b96; border-radius: 500px;
+            font-size: 0.9rem; font-weight: bold; letter-spacing: 0.1em; color: #FFF;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="dynamic-bg"></div>
+    <div id="bg-overlay"></div>
+
+    <header class="h-20 flex items-center justify-between px-8 shrink-0 relative z-20 bg-gradient-to-b from-black/80 to-transparent">
+        <div class="flex items-center gap-4">
+            <span class="netflix-title text-3xl text-opRed tracking-widest font-bold">WOLFLIX</span>
+            <span class="px-2 py-1 border border-opGold text-opGold rounded text-[10px] tracking-widest uppercase font-bold mt-1">Homework</span>
+        </div>
+        <div class="flex-1 max-w-sm mx-12 hidden sm:block">
+            <div class="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-opGold transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+        </div>
+        <button onclick="toggleFullscreen()" class="text-gray-300 hover:text-white transition-colors">
+            <i data-lucide="maximize" class="w-6 h-6"></i>
+        </button>
+    </header>
+
+    <main id="lesson-container">
+
+        <!-- CENA 1: CAPA -->
+        <section class="step-container active">
+            <div class="text-center">
+                <div class="flex flex-wrap justify-center gap-3 mb-6">
+                    <span class="capsule">Level A1 (Beginner)</span>
+                    <span class="capsule">Straw Hat Mission</span>
+                </div>
+                <h1 class="netflix-title text-7xl md:text-9xl text-white drop-shadow-2xl mb-4 leading-none">
+                    ONE PIECE
+                </h1>
+                <p class="text-xl md:text-3xl text-gray-300 font-light tracking-[0.2em] uppercase mb-10">
+                    Interactive Homework
+                </p>
+                <button onclick="nextStep()" class="btn-netflix">Start Mission</button>
+            </div>
+        </section>
+
+        <!-- CENA 2: BRIEFING -->
+        <section class="step-container">
+            <div class="glass-panel">
+                <h2 class="netflix-title text-5xl text-white mb-6">Mission Briefing</h2>
+                <p class="text-xl text-gray-300 leading-relaxed mb-8">
+                    Luffy needs a crew! Your mission is to complete 10 pirate tasks to test your English skills. Ready for the ocean?
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-black/50 p-6 rounded-xl border-l-4 border-opGold">
+                        <p class="text-white font-bold mb-2 uppercase tracking-wider">Targets</p>
+                        <ul class="text-gray-400 space-y-2">
+                            <li>• Verb To Be (am/is/are)</li>
+                            <li>• Abilities (CAN / CAN'T)</li>
+                            <li>• Pirate Vocabulary</li>
+                        </ul>
+                    </div>
+                    <div class="bg-black/50 p-6 rounded-xl border-l-4 border-opRed">
+                        <p class="text-white font-bold mb-2 uppercase tracking-wider">Status</p>
+                        <p class="text-gray-400">System Ready. Awaiting Student Input...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CENA 3: QUIZ VOCAB -->
+        <section class="step-container">
+            <div class="glass-panel">
+                <h2 class="netflix-title text-4xl text-opGold mb-6">Task 1: The Vehicle</h2>
+                <p class="text-xl text-gray-200 mb-8">What is the name of this object in the ocean?</p>
+                <div class="bg-black/40 p-10 rounded-xl mb-8 flex justify-center">
+                    <i data-lucide="ship" class="w-24 h-24 text-opGold"></i>
+                </div>
+                <div class="flex flex-col gap-4" id="quiz-1">
+                    <div class="quiz-option" onclick="checkQuiz(this, false, 'quiz-1')">A) It is a car.</div>
+                    <div class="quiz-option" onclick="checkQuiz(this, true, 'quiz-1')">B) It is a ship.</div>
+                    <div class="quiz-option" onclick="checkQuiz(this, false, 'quiz-1')">C) It is a hat.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CENA 4: TO BE TASK -->
+        <section class="step-container">
+            <div class="glass-panel">
+                <h2 class="netflix-title text-4xl text-opRed mb-6">Task 2: Introduction</h2>
+                <p class="text-xl text-gray-200 mb-8">Complete the sentence with the correct <strong>Verb To Be</strong>.</p>
+                <p class="text-3xl font-bold text-center mb-10 italic">"I ______ Monkey D. Luffy."</p>
+                <div class="flex flex-wrap justify-center gap-6" id="quiz-2">
+                    <div class="quiz-option px-12" onclick="checkQuiz(this, true, 'quiz-2')">am</div>
+                    <div class="quiz-option px-12" onclick="checkQuiz(this, false, 'quiz-2')">is</div>
+                    <div class="quiz-option px-12" onclick="checkQuiz(this, false, 'quiz-2')">are</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CENA 5: CAN TASK -->
+        <section class="step-container">
+            <div class="glass-panel">
+                <h2 class="netflix-title text-4xl text-green-500 mb-6">Task 3: Ability</h2>
+                <p class="text-xl text-gray-200 mb-8">Luffy has a special power. He ______ stretch his body like rubber.</p>
+                <div class="flex flex-col gap-4" id="quiz-3">
+                    <div class="quiz-option" onclick="checkQuiz(this, true, 'quiz-3')">A) can</div>
+                    <div class="quiz-option" onclick="checkQuiz(this, false, 'quiz-3')">B) can't</div>
+                    <div class="quiz-option" onclick="checkQuiz(this, false, 'quiz-3')">C) am</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CENA 6: ERROR DETECTION -->
+        <section class="step-container">
+            <div class="glass-panel">
+                <h2 class="netflix-title text-4xl text-opGold mb-6">Task 4: Fix the Glitch</h2>
+                <p class="text-xl text-gray-200 mb-8">Click the <strong>WRONG</strong> word. (Clique na palavra incorreta).</p>
+                <div class="text-3xl font-bold leading-loose error-text bg-black/40 p-8 rounded-xl border-l-8 border-opGold mb-6 text-center">
+                    "Zoro <span onclick="checkError(this, false, '', 'error-feedback-1')">is</span> <span onclick="checkError(this, false, '', 'error-feedback-1')">brave</span>, but <span onclick="checkError(this, false, '', 'error-feedback-1')">he</span> <span onclick="checkError(this, true, 'can\'t', 'error-feedback-1')" class="wrong-target">am</span> <span onclick="checkError(this, false, '', 'error-feedback-1')">swim</span>."
+                </div>
+                <p id="error-feedback-1" class="text-center font-bold text-xl h-8"></p>
+                <p class="text-gray-500 text-center text-sm mt-4 italic">Tip: Use CAN'T for "no ability".</p>
+            </div>
+        </section>
+
+        <!-- CENA 7: SENTENCE BUILDER -->
+        <section class="step-container">
+            <div class="glass-panel">
+                <h2 class="netflix-title text-4xl text-opRed mb-6">Task 5: The Team</h2>
+                <p class="text-xl text-gray-200 mb-8">Build the sentence. (Monte a frase).</p>
+                <div id="dropzone-1" class="sb-dropzone mb-8"></div>
+                <div id="wordbank-1" class="flex flex-wrap justify-center gap-4 mb-8">
+                    <div class="sb-word" onclick="moveWord(this, 'dropzone-1', 'wordbank-1')">are</div>
+                    <div class="sb-word" onclick="moveWord(this, 'dropzone-1', 'wordbank-1')">We</div>
+                    <div class="sb-word" onclick="moveWord(this, 'dropzone-1', 'wordbank-1')">pirate</div>
+                    <div class="sb-word" onclick="moveWord(this, 'dropzone-1', 'wordbank-1')">crew</div>
+                    <div class="sb-word" onclick="moveWord(this, 'dropzone-1', 'wordbank-1')">a</div>
+                    <div class="sb-word" onclick="moveWord(this, 'dropzone-1', 'wordbank-1')">great</div>
+                </div>
+                <button onclick="checkSentenceBuilder('dropzone-1', ['We', 'are', 'a', 'great', 'pirate', 'crew'])" class="btn-netflix w-full">Verify Logic</button>
+            </div>
+        </section>
+
+        <!-- CENA 8: CHAT CHALLENGE -->
+        <section class="step-container">
+            <div class="glass-panel">
+                <h2 class="netflix-title text-4xl text-opBlue mb-6">Task  task 6: Texting Nami</h2>
+                <p class="text-xl text-gray-200 mb-6">Choose the correct answer for Nami.</p>
+                <div class="flex flex-col gap-2 mb-8">
+                    <div class="chat-bubble chat-left">Luffy! Are you ready to find the treasure?</div>
+                    <div class="chat-bubble chat-right">Yes! Zoro ______ with me too.</div>
+                </div>
+                <div class="flex flex-col gap-4" id="quiz-4">
+                    <div class="quiz-option" onclick="checkQuiz(this, false, 'quiz-4')">A) am</div>
+                    <div class="quiz-option" onclick="checkQuiz(this, true, 'quiz-4')">B) is</div>
+                    <div class="quiz-option" onclick="checkQuiz(this, false, 'quiz-4')">C) are</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CENA 9: FACT CHECK -->
+        <section class="step-container">
+            <div class="glass-panel text-center">
+                <h2 class="netflix-title text-4xl text-opGold mb-6">Task 7: Pirate Facts</h2>
+                <p class="text-xl text-gray-200 mb-10">Is this statement True (T) or False (F)?</p>
+                <p class="text-3xl font-light italic mb-12">"Luffy can swim very well in the ocean."</p>
+                <div class="flex justify-center gap-8">
+                    <button onclick="checkFact(this, false)" class="px-12 py-5 bg-surface border-2 border-gray-600 rounded-lg font-bold hover:border-opRed transition-all">TRUE</button>
+                    <button onclick="checkFact(this, true)" class="px-12 py-5 bg-surface border-2 border-gray-600 rounded-lg font-bold hover:border-success transition-all">FALSE</button>
+                </div>
+                <p id="fact-feedback" class="mt-8 text-2xl font-bold h-8"></p>
+            </div>
+        </section>
+
+        <!-- CENA 10: WRITING -->
+        <section class="step-container">
+            <div class="glass-panel">
+                <h2 class="netflix-title text-4xl text-white mb-6">Final Task: Join the Crew</h2>
+                <p class="text-xl text-gray-200 mb-6">Write 2 sentences about you. (Ex: I am [Name]. I can [Ability].)</p>
+                <textarea id="writing-area" class="w-full h-40 bg-black/50 border-2 border-gray-700 rounded-xl p-6 text-xl text-white outline-none focus:border-opGold transition-all" placeholder="Type here..."></textarea>
+                <button onclick="submitHomework()" class="btn-netflix w-full mt-6">Submit Homework</button>
+            </div>
+        </section>
+
+        <!-- CENA 11: COMPLETE -->
+        <section class="step-container">
+            <div class="text-center">
+                <div class="w-24 h-24 bg-success rounded-full flex items-center justify-center mx-auto mb-8 shadow-[0_0_30px_rgba(43,147,72,0.5)]">
+                    <i data-lucide="check" class="w-16 h-16 text-white"></i>
+                </div>
+                <h2 class="netflix-title text-[6rem] text-white leading-none mb-4">Mission Complete</h2>
+                <p class="text-2xl text-opGold mb-12 uppercase tracking-widest font-bold">You are now part of the Straw Hat Crew!</p>
+                <button onclick="location.reload()" class="btn-netflix">Restart Task</button>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="h-20 bg-black/95 border-t border-gray-800 flex justify-between items-center px-10 shrink-0 relative z-20">
+        <button id="btn-prev" onclick="prevStep()" class="px-6 py-2 border-2 border-gray-600 text-white hover:border-white rounded-lg uppercase font-bold text-sm tracking-widest disabled:opacity-20 transition-all">
+            Back
+        </button>
+        <div class="text-lg text-gray-400 font-bold tracking-widest uppercase hidden sm:block">
+            Step <span id="current-step-display">1</span> / 11
+        </div>
+        <button id="btn-next" onclick="nextStep()" class="px-8 py-2 bg-opGold text-black rounded-lg uppercase font-bold text-sm tracking-widest disabled:opacity-20 transition-all shadow-[0_0_15px_rgba(255,204,0,0.3)]">
+            Next
+        </button>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+
+        let currentStep = 0;
+        const steps = document.querySelectorAll('.step-container');
+        const progressBar = document.getElementById('progress-bar');
+        const stepDisplay = document.getElementById('current-step-display');
+
+        function updateUI() {
+            steps.forEach((s, i) => s.classList.toggle('active', i === currentStep));
+            progressBar.style.width = `${(currentStep / (steps.length - 1)) * 100}%`;
+            stepDisplay.innerText = currentStep + 1;
+            document.getElementById('btn-prev').disabled = currentStep === 0;
+            document.getElementById('btn-next').disabled = currentStep === steps.length - 1;
+        }
+
+        function nextStep() { if(currentStep < steps.length - 1) { currentStep++; updateUI(); } }
+        function prevStep() { if(currentStep > 0) { currentStep--; updateUI(); } }
+
+        function checkQuiz(el, isCorrect, quizId) {
+            const container = document.getElementById(quizId);
+            container.querySelectorAll('.quiz-option').forEach(opt => opt.className = 'quiz-option');
+            el.classList.add(isCorrect ? 'correct' : 'incorrect');
+        }
+
+        function checkError(el, isError, correctWord, feedbackId) {
+            el.parentElement.querySelectorAll('span').forEach(s => s.className = '');
+            const feedback = document.getElementById(feedbackId);
+            if(isError) {
+                el.classList.add('wrong-clicked');
+                el.innerText = correctWord;
+                feedback.innerText = "System Restored!";
+                feedback.style.color = "#2b9348";
+            } else {
+                el.classList.add('correct-clicked');
+                feedback.innerText = "Try again!";
+                feedback.style.color = "#d90429";
+            }
+        }
+
+        function moveWord(el, dzId, wbId) {
+            const dz = document.getElementById(dzId);
+            const wb = document.getElementById(wbId);
+            dz.classList.remove('correct', 'incorrect');
+            if (el.parentElement.id === wbId) dz.appendChild(el);
+            else wb.appendChild(el);
+        }
+
+        function checkSentenceBuilder(dzId, correctArr) {
+            const dz = document.getElementById(dzId);
+            const words = Array.from(dz.children).map(c => c.innerText);
+            if (words.length === correctArr.length && words.every((v, i) => v === correctArr[i])) {
+                dz.className = 'sb-dropzone correct mb-8';
+            } else {
+                dz.className = 'sb-dropzone incorrect mb-8';
+            }
+        }
+
+        function checkFact(btn, isCorrect) {
+            const feedback = document.getElementById('fact-feedback');
+            if(isCorrect) {
+                feedback.innerText = "Correct! Water is Luffy's weakness.";
+                feedback.style.color = "#2b9348";
+            } else {
+                feedback.innerText = "Wrong! Luffy sinks in water.";
+                feedback.style.color = "#d90429";
+            }
+        }
+
+        function submitHomework() {
+            if(document.getElementById('writing-area').value.trim().length > 10) nextStep();
+            else alert("Please write your sentences first!");
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+            else document.exitFullscreen();
+        }
+    </script>
+</body>
+</html>
